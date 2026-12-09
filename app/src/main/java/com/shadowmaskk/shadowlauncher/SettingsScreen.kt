@@ -1,0 +1,228 @@
+package com.shadowmaskk.shadowlauncher
+
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+@Composable
+fun SettingsScreen(vm: LauncherViewModel) {
+    val ctx = LocalContext.current
+    var picking by remember { mutableStateOf<String?>(null) }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.85f))
+            .pointerInput(Unit) { detectTapGestures { } }
+    ) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding(),
+            verticalArrangement = Arrangement.Bottom,
+        ) {
+            Column(
+                Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                SettingRow(
+                    Icons.Default.Menu, "Quick Apps layout",
+                    if (vm.layout == "circle") "Circle" else "Column",
+                    onClick = { vm.toggleLayout() },
+                )
+                SettingRow(
+                    Icons.Default.Search, "Icon size", "App icon size on home",
+                    trailing = {
+                        TextButton(onClick = { vm.setIconDp(vm.iconDp - 4) }) { Text("-", fontSize = 22.sp) }
+                        Text("${vm.iconDp} dp")
+                        TextButton(onClick = { vm.setIconDp(vm.iconDp + 4) }) { Text("+", fontSize = 22.sp) }
+                    },
+                )
+                SettingRow(
+                    Icons.AutoMirrored.Filled.ArrowBack, "Left swipe action",
+                    vm.labelFor(vm.swipeLeftKey) ?: "Not set (widgets page comes later)",
+                    onClick = { picking = "left" },
+                )
+                SettingRow(
+                    Icons.AutoMirrored.Filled.ArrowForward, "Right swipe action",
+                    vm.labelFor(vm.swipeRightKey) ?: "Not set",
+                    onClick = { picking = "right" },
+                )
+                SettingRow(
+                    Icons.Default.Info, "Status bar", "Show/Hide status bar",
+                    onClick = { vm.setShowStatusBar(!vm.showStatusBar) },
+                    trailing = {
+                        Switch(checked = vm.showStatusBar, onCheckedChange = { vm.setShowStatusBar(it) })
+                    },
+                )
+                SettingRow(
+                    Icons.Default.DateRange, "Clock and date", "Show on home screen",
+                    onClick = { vm.setShowClock(!vm.showClock) },
+                    trailing = {
+                        Switch(checked = vm.showClock, onCheckedChange = { vm.setShowClock(it) })
+                    },
+                )
+                SettingRow(
+                    Icons.Default.Star, "Wallpaper", "Change wallpaper",
+                    onClick = {
+                        ctx.startActivity(
+                            Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "Wallpaper")
+                        )
+                    },
+                )
+                SettingRow(
+                    Icons.Default.Home, "Default launcher", "Choose your Home app",
+                    onClick = { ctx.startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) },
+                )
+                SettingRow(
+                    Icons.Default.Refresh, "Refresh app icons", null,
+                    onClick = { vm.reload() },
+                )
+            }
+            HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { vm.back() }
+                    .padding(horizontal = 22.dp, vertical = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                Spacer(Modifier.width(26.dp))
+                Text("Settings", fontSize = 24.sp)
+            }
+        }
+    }
+
+    when (picking) {
+        "left" -> AppPicker(
+            vm, "Left swipe action",
+            onPick = { vm.setSwipeLeft(it); picking = null },
+            onDismiss = { picking = null },
+        )
+        "right" -> AppPicker(
+            vm, "Right swipe action",
+            onPick = { vm.setSwipeRight(it); picking = null },
+            onDismiss = { picking = null },
+        )
+    }
+}
+
+@Composable
+private fun SettingRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String?,
+    onClick: (() -> Unit)? = null,
+    trailing: @Composable (() -> Unit)? = null,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
+            .padding(horizontal = 22.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(26.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 18.sp)
+            if (subtitle != null) {
+                Text(subtitle, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (trailing != null) trailing()
+    }
+}
+
+@Composable
+private fun AppPicker(
+    vm: LauncherViewModel,
+    title: String,
+    onPick: (String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        title = { Text(title) },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                item {
+                    Text(
+                        "None",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onPick(null) }
+                            .padding(vertical = 12.dp),
+                    )
+                }
+                items(vm.apps, key = { it.key }) { app ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { onPick(app.key) }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Image(app.icon, contentDescription = null, modifier = Modifier.size(32.dp))
+                        Spacer(Modifier.width(14.dp))
+                        Text(app.label)
+                    }
+                }
+            }
+        },
+    )
+}
