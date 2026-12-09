@@ -18,6 +18,13 @@ class Prefs(ctx: Context) {
             sp.edit().putString("layout", v).apply()
         }
 
+    /** "arch" or "list" */
+    var drawerLayout: String
+        get() = sp.getString("drawerLayout", "arch") ?: "arch"
+        set(v) {
+            sp.edit().putString("drawerLayout", v).apply()
+        }
+
     var iconDp: Int
         get() = sp.getInt("iconDp", 48)
         set(v) {

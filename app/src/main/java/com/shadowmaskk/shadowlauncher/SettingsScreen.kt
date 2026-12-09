@@ -83,6 +83,11 @@ fun SettingsScreen(vm: LauncherViewModel) {
                     onClick = { vm.toggleLayout() },
                 )
                 SettingRow(
+                    Icons.Default.Menu, "Drawer layout",
+                    if (vm.drawerLayout == "arch") "Arch" else "List",
+                    onClick = { vm.toggleDrawerLayout() },
+                )
+                SettingRow(
                     Icons.Default.Search, "Icon size", "App icon size on home",
                     trailing = {
                         TextButton(onClick = { vm.changeIconDp(vm.iconDp - 4) }) { Text("-", fontSize = 22.sp) }

@@ -32,6 +32,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     var showClock by mutableStateOf(prefs.showClock)
         private set
 
+    var drawerLayout by mutableStateOf(prefs.drawerLayout)
+        private set
+    var listForced by mutableStateOf(false)
+        private set
+
     var drawerOpen by mutableStateOf(false)
         private set
     var settingsOpen by mutableStateOf(false)
@@ -68,6 +73,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun closeDrawer() {
         drawerOpen = false
         query = ""
+        listForced = false
+    }
+
+    /** From the arch drawer's search button: show the list (with search) once. */
+    fun openListSearch() {
+        listForced = true
+    }
+
+    fun toggleDrawerLayout() {
+        drawerLayout = if (drawerLayout == "arch") "list" else "arch"
+        prefs.drawerLayout = drawerLayout
     }
 
     fun openSettings() {

@@ -33,7 +33,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -48,6 +52,21 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun DrawerScreen(vm: LauncherViewModel) {
+    if (vm.drawerLayout == "arch" && !vm.listForced) ArchDrawer(vm) else ListDrawer(vm)
+}
+
+@Composable
+private fun ListDrawer(vm: LauncherViewModel) {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        if (vm.listForced) {
+            delay(200)
+            try {
+                focusRequester.requestFocus()
+            } catch (e: Exception) {
+            }
+        }
+    }
     val filtered = remember(vm.apps, vm.query) {
         val q = vm.query.trim()
         if (q.isEmpty()) vm.apps else vm.apps.filter { it.label.contains(q, ignoreCase = true) }
@@ -97,6 +116,7 @@ fun DrawerScreen(vm: LauncherViewModel) {
             ),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .focusRequester(focusRequester)
                 .fillMaxWidth()
                 .imePadding()
                 .navigationBarsPadding()
