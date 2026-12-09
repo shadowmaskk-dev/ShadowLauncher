@@ -85,9 +85,9 @@ fun SettingsScreen(vm: LauncherViewModel) {
                 SettingRow(
                     Icons.Default.Search, "Icon size", "App icon size on home",
                     trailing = {
-                        TextButton(onClick = { vm.setIconDp(vm.iconDp - 4) }) { Text("-", fontSize = 22.sp) }
+                        TextButton(onClick = { vm.changeIconDp(vm.iconDp - 4) }) { Text("-", fontSize = 22.sp) }
                         Text("${vm.iconDp} dp")
-                        TextButton(onClick = { vm.setIconDp(vm.iconDp + 4) }) { Text("+", fontSize = 22.sp) }
+                        TextButton(onClick = { vm.changeIconDp(vm.iconDp + 4) }) { Text("+", fontSize = 22.sp) }
                     },
                 )
                 SettingRow(
@@ -102,16 +102,16 @@ fun SettingsScreen(vm: LauncherViewModel) {
                 )
                 SettingRow(
                     Icons.Default.Info, "Status bar", "Show/Hide status bar",
-                    onClick = { vm.setShowStatusBar(!vm.showStatusBar) },
+                    onClick = { vm.changeShowStatusBar(!vm.showStatusBar) },
                     trailing = {
-                        Switch(checked = vm.showStatusBar, onCheckedChange = { vm.setShowStatusBar(it) })
+                        Switch(checked = vm.showStatusBar, onCheckedChange = { vm.changeShowStatusBar(it) })
                     },
                 )
                 SettingRow(
                     Icons.Default.DateRange, "Clock and date", "Show on home screen",
-                    onClick = { vm.setShowClock(!vm.showClock) },
+                    onClick = { vm.changeShowClock(!vm.showClock) },
                     trailing = {
-                        Switch(checked = vm.showClock, onCheckedChange = { vm.setShowClock(it) })
+                        Switch(checked = vm.showClock, onCheckedChange = { vm.changeShowClock(it) })
                     },
                 )
                 SettingRow(

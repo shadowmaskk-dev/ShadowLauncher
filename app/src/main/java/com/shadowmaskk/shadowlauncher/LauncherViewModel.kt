@@ -127,7 +127,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         prefs.layout = layout
     }
 
-    fun setIconDp(v: Int) {
+    fun changeIconDp(v: Int) {
         iconDp = v.coerceIn(32, 72)
         prefs.iconDp = iconDp
     }
@@ -142,12 +142,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         prefs.swipeRightKey = key
     }
 
-    fun setShowStatusBar(v: Boolean) {
+    fun changeShowStatusBar(v: Boolean) {
         showStatusBar = v
         prefs.showStatusBar = v
     }
 
-    fun setShowClock(v: Boolean) {
+    fun changeShowClock(v: Boolean) {
         showClock = v
         prefs.showClock = v
     }
