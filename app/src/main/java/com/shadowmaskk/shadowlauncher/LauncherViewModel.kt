@@ -3,6 +3,7 @@ package com.shadowmaskk.shadowlauncher
 import android.app.Application
 import android.widget.Toast
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -35,6 +36,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     var drawerLayout by mutableStateOf(prefs.drawerLayout)
         private set
     var listForced by mutableStateOf(false)
+        private set
+    var drawerSpeed by mutableFloatStateOf(prefs.drawerSpeed)
         private set
 
     var drawerOpen by mutableStateOf(false)
@@ -79,6 +82,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** From the arch drawer's search button: show the list (with search) once. */
     fun openListSearch() {
         listForced = true
+    }
+
+    fun changeDrawerSpeed(v: Float) {
+        drawerSpeed = v.coerceIn(0.5f, 4f)
+        prefs.drawerSpeed = drawerSpeed
     }
 
     fun toggleDrawerLayout() {

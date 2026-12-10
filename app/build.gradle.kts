@@ -16,9 +16,27 @@ android {
         versionName = "0.1.0"
     }
 
+    // One fixed key so every build can be installed over the previous one
+    signingConfigs {
+        create("shadow") {
+            storeFile = file("shadow.jks")
+            storePassword = "shadowlauncher"
+            keyAlias = "shadow"
+            keyPassword = "shadowlauncher"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("shadow")
+        }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            signingConfig = signingConfigs.getByName("shadow")
         }
     }
 

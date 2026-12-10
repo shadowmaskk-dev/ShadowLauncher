@@ -53,6 +53,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(vm: LauncherViewModel) {
@@ -86,6 +87,18 @@ fun SettingsScreen(vm: LauncherViewModel) {
                     Icons.Default.Menu, "Drawer layout",
                     if (vm.drawerLayout == "arch") "Arch" else "List",
                     onClick = { vm.toggleDrawerLayout() },
+                )
+                SettingRow(
+                    Icons.Default.Refresh, "Arch rotation speed", "Swipe sensitivity of the arch",
+                    trailing = {
+                        TextButton(onClick = { vm.changeDrawerSpeed(vm.drawerSpeed - 0.25f) }) {
+                            Text("-", fontSize = 22.sp)
+                        }
+                        Text("${(vm.drawerSpeed * 100).roundToInt() / 100f}x")
+                        TextButton(onClick = { vm.changeDrawerSpeed(vm.drawerSpeed + 0.25f) }) {
+                            Text("+", fontSize = 22.sp)
+                        }
+                    },
                 )
                 SettingRow(
                     Icons.Default.Search, "Icon size", "App icon size on home",

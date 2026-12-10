@@ -3,6 +3,7 @@ package com.shadowmaskk.shadowlauncher
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -26,8 +27,8 @@ fun LauncherRoot(vm: LauncherViewModel) {
         HomeScreen(vm)
         AnimatedVisibility(
             visible = vm.drawerOpen,
-            enter = slideInVertically { it / 3 } + fadeIn(),
-            exit = slideOutVertically { it / 3 } + fadeOut(),
+            enter = fadeIn(tween(120)),
+            exit = fadeOut(tween(90)),
         ) {
             DrawerScreen(vm)
         }

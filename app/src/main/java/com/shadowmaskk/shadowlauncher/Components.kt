@@ -35,8 +35,11 @@ fun AppIcon(
                 .size(sizeDp.dp)
                 .combinedClickable(onClick = onClick, onLongClick = { open = true }),
         )
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            menu { open = false }
+        // Only compose the popup while it is open (saves work for every icon on screen)
+        if (open) {
+            DropdownMenu(expanded = true, onDismissRequest = { open = false }) {
+                menu { open = false }
+            }
         }
     }
 }

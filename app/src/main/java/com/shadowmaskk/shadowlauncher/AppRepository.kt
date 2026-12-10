@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
 
 data class AppInfo(
@@ -33,20 +35,30 @@ class AppRepository(private val ctx: Context) {
 
     suspend fun load(): List<AppInfo> = withContext(Dispatchers.Default) {
         val px = 192
-        launcherApps.getActivityList(null, user).mapNotNull { info ->
-            try {
-                val cn = info.componentName
-                AppInfo(
-                    key = cn.flattenToString(),
-                    label = info.label.toString(),
-                    pkg = cn.packageName,
-                    component = cn,
-                    icon = info.getBadgedIcon(0).toBitmap(px, px).asImageBitmap(),
-                )
-            } catch (e: Exception) {
-                null
+        // Decode icons in parallel chunks instead of one by one
+        launcherApps.getActivityList(null, user)
+            .chunked(12)
+            .map { chunk ->
+                async {
+                    chunk.mapNotNull { info ->
+                        try {
+                            val cn = info.componentName
+                            AppInfo(
+                                key = cn.flattenToString(),
+                                label = info.label.toString(),
+                                pkg = cn.packageName,
+                                component = cn,
+                                icon = info.getBadgedIcon(0).toBitmap(px, px).asImageBitmap(),
+                            )
+                        } catch (e: Exception) {
+                            null
+                        }
+                    }
+                }
             }
-        }.sortedBy { it.label.lowercase() }
+            .awaitAll()
+            .flatten()
+            .sortedBy { it.label.lowercase() }
     }
 
     fun register(onChange: () -> Unit) {

@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -40,12 +41,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -58,10 +59,21 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
+private class Slot(
+    val x: Float,
+    val y: Float,
+    val scale: Float,
+    val alpha: Float,
+    val z: Float,
+)
+
 /**
  * Comfer-style drawer: apps sit on one horseshoe path (up the left edge, over the top,
  * down the right edge). [pos] is the index of the app currently at the top centre.
  * Swipe sideways = rotate like a clock, double-tap centre = open top app, tap any app = open.
+ *
+ * Performance: icons are positioned in the placement phase (reading [pos] there), so
+ * rotating does NOT recompose anything; only re-places the icons.
  */
 @Composable
 fun ArchDrawer(vm: LauncherViewModel) {
@@ -72,6 +84,8 @@ fun ArchDrawer(vm: LauncherViewModel) {
     var pos by remember { mutableFloatStateOf(0f) }
     var job by remember { mutableStateOf<Job?>(null) }
     val tracker = remember { VelocityTracker() }
+    val baseIdx by remember { derivedStateOf { floor(pos).toInt() } }
+    val nearest by remember { derivedStateOf { pos.roundToInt() } }
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
@@ -79,10 +93,10 @@ fun ArchDrawer(vm: LauncherViewModel) {
         job?.cancel()
         job = scope.launch {
             val a = Animatable(pos)
-            a.animateDecay(velocity, exponentialDecay(frictionMultiplier = 1.6f)) { pos = value }
+            a.animateDecay(velocity, exponentialDecay(frictionMultiplier = 1.3f)) { pos = value }
             a.animateTo(
                 a.value.roundToInt().toFloat(),
-                spring(stiffness = Spring.StiffnessMediumLow)
+                spring(stiffness = Spring.StiffnessMedium)
             ) { pos = value }
         }
     }
@@ -92,7 +106,7 @@ fun ArchDrawer(vm: LauncherViewModel) {
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.55f))
             .pointerInput(vm) {
-                val pxPerApp = 36.dp.toPx()
+                val basePerApp = 36.dp.toPx()
                 val closeDist = 110.dp.toPx()
                 var dx = 0f
                 var dy = 0f
@@ -110,7 +124,8 @@ fun ArchDrawer(vm: LauncherViewModel) {
                     onDragCancel = { axis = 0 },
                     onDragEnd = {
                         if (axis == 1) {
-                            fling(-tracker.calculateVelocity().x / pxPerApp)
+                            val perApp = basePerApp / vm.drawerSpeed
+                            fling(-tracker.calculateVelocity().x / perApp)
                         } else if (axis == 2 && dy > closeDist &&
                             startX > size.width * 0.2f && startX < size.width * 0.8f
                         ) {
@@ -125,7 +140,7 @@ fun ArchDrawer(vm: LauncherViewModel) {
                             axis = if (abs(dx) >= abs(dy)) 1 else 2
                         }
                         // finger moving right = clockwise = previous app comes to the top
-                        if (axis == 1) pos -= amount.x / pxPerApp
+                        if (axis == 1) pos -= amount.x / (basePerApp / vm.drawerSpeed)
                     },
                 )
             }
@@ -155,6 +170,19 @@ fun ArchDrawer(vm: LauncherViewModel) {
             else -> Offset(w - mx, cy + (s - colLen - arcLen))
         }
 
+        /** Where app number [idx] sits when the dial is at [p]; null = hidden. */
+        fun slot(idx: Int, p: Float): Slot? {
+            val j = idx - p
+            if (j < -n / 2f || j >= n / 2f) return null
+            val aj = abs(j)
+            val dist = gap * aj + extra * min(aj, 1f)
+            val s = len / 2f + (if (j < 0f) -dist else dist)
+            val fade = ((min(s, len - s) + gap * 0.5f) / gap).coerceIn(0f, 1f)
+            if (fade <= 0f) return null
+            val c = pointAt(s)
+            return Slot(c.x, c.y, 1f + 0.8f * max(0f, 1f - aj), fade, 2f - min(aj, 1f))
+        }
+
         if (n == 0) {
             Text(
                 "Loading apps...",
@@ -177,53 +205,47 @@ fun ArchDrawer(vm: LauncherViewModel) {
                         )
                         .pointerInput(n) {
                             detectTapGestures(onDoubleTap = {
-                                if (n > 0) vm.launch(apps[Math.floorMod(pos.roundToInt(), n)])
+                                vm.launch(apps[Math.floorMod(pos.roundToInt(), n)])
                             })
                         }
                 )
             }
 
             val jmax = max(1f, (len / 2f - extra) / gap) + 1f
-            val baseIdx = floor(pos).toInt()
             val span = ceil(jmax).toInt() + 1
             for (k in -span..span) {
                 val idx = baseIdx + k
-                val j = idx - pos
-                if (j < -n / 2f || j >= n / 2f) continue
-                val aj = abs(j)
-                val dist = gap * aj + extra * min(aj, 1f)
-                val s = len / 2f + (if (j < 0f) -dist else dist)
-                val edge = min(s, len - s)
-                val fade = ((edge + gap * 0.5f) / gap).coerceIn(0f, 1f)
-                if (fade <= 0f) continue
                 val app = apps[Math.floorMod(idx, n)]
-                val p = pointAt(s)
-                val scale = 1f + 0.8f * max(0f, 1f - aj)
-                key(app.key) {
+                key(idx) {
                     AppIcon(
                         app,
                         baseDp,
                         onClick = { vm.launch(app) },
-                        modifier = Modifier
-                            .zIndex(2f - min(aj, 1f))
-                            .offset {
-                                IntOffset(
-                                    (p.x - base / 2f).roundToInt(),
-                                    (p.y - base / 2f).roundToInt()
-                                )
+                        modifier = Modifier.layout { measurable, constraints ->
+                            val pl = measurable.measure(constraints)
+                            layout(pl.width, pl.height) {
+                                // reading `pos` here = placement phase only, no recomposition
+                                val sl = slot(idx, pos)
+                                if (sl == null) {
+                                    pl.placeWithLayer(-10000, -10000) { alpha = 0f }
+                                } else {
+                                    pl.placeWithLayer(
+                                        (sl.x - pl.width / 2f).roundToInt(),
+                                        (sl.y - pl.height / 2f).roundToInt(),
+                                        sl.z,
+                                    ) {
+                                        scaleX = sl.scale
+                                        scaleY = sl.scale
+                                        alpha = sl.alpha
+                                    }
+                                }
                             }
-                            .graphicsLayer {
-                                scaleX = scale
-                                scaleY = scale
-                                this.alpha = fade
-                            },
+                        },
                     ) { close -> AppMenuItems(vm, app, close) }
                 }
             }
 
             // Name of the app at the top centre
-            val nearest = pos.roundToInt()
-            val labelAlpha = (1f - 2f * abs(pos - nearest)).coerceIn(0f, 1f)
             Text(
                 apps[Math.floorMod(nearest, n)].label,
                 fontSize = 14.sp,
@@ -233,7 +255,9 @@ fun ArchDrawer(vm: LauncherViewModel) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .offset { IntOffset(0, (apexY + base * 0.9f + 6.dp.toPx()).roundToInt()) }
-                    .graphicsLayer { this.alpha = labelAlpha },
+                    .graphicsLayer {
+                        alpha = (1f - 2f * abs(pos - pos.roundToInt())).coerceIn(0f, 1f)
+                    },
             )
         }
 

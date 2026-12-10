@@ -25,6 +25,13 @@ class Prefs(ctx: Context) {
             sp.edit().putString("drawerLayout", v).apply()
         }
 
+    /** Arch drawer rotation sensitivity, 1.0 = original */
+    var drawerSpeed: Float
+        get() = sp.getFloat("drawerSpeed", 1.5f)
+        set(v) {
+            sp.edit().putFloat("drawerSpeed", v).apply()
+        }
+
     var iconDp: Int
         get() = sp.getInt("iconDp", 48)
         set(v) {
