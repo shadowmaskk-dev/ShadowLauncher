@@ -8,10 +8,37 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
 
 class MainActivity : ComponentActivity() {
 
     private val vm: LauncherViewModel by viewModels()
+
+    private val widgets = WidgetController(this) { id, target, h ->
+        vm.onWidgetAdded(id, target, h)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        try {
+            widgets.host.startListening()
+        } catch (e: Exception) {
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        try {
+            widgets.host.stopListening()
+        } catch (e: Exception) {
+        }
+    }
+
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        widgets.onActivityResult(requestCode, resultCode)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -20,8 +47,10 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         setContent {
-            ShadowTheme {
-                LauncherRoot(vm)
+            CompositionLocalProvider(LocalWidgets provides widgets) {
+                ShadowTheme {
+                    LauncherRoot(vm)
+                }
             }
         }
     }

@@ -21,7 +21,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 @Composable
 fun LauncherRoot(vm: LauncherViewModel) {
     StatusBarEffect(vm.showStatusBar)
-    BackHandler(enabled = vm.settingsOpen || vm.drawerOpen) { vm.back() }
+    BackHandler(enabled = vm.settingsOpen || vm.widgetsOpen || vm.drawerOpen) { vm.back() }
 
     Box(Modifier.fillMaxSize()) {
         HomeScreen(vm)
@@ -31,6 +31,13 @@ fun LauncherRoot(vm: LauncherViewModel) {
             exit = fadeOut(tween(90)),
         ) {
             DrawerScreen(vm)
+        }
+        AnimatedVisibility(
+            visible = vm.widgetsOpen,
+            enter = fadeIn(tween(120)),
+            exit = fadeOut(tween(90)),
+        ) {
+            WidgetsScreen(vm)
         }
         AnimatedVisibility(
             visible = vm.settingsOpen,

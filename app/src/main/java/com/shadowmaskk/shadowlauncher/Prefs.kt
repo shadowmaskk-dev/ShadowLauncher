@@ -32,6 +32,31 @@ class Prefs(ctx: Context) {
             sp.edit().putFloat("drawerSpeed", v).apply()
         }
 
+    /** Widgets on the widgets page, stored as "id:heightDp|id:heightDp" */
+    var pageWidgets: List<WidgetRef>
+        get() = decodeWidgets(sp.getString("pageWidgets", ""))
+        set(v) {
+            sp.edit().putString("pageWidgets", encodeWidgets(v)).apply()
+        }
+
+    /** The single widget on the home screen (or none). */
+    var homeWidget: WidgetRef?
+        get() = decodeWidgets(sp.getString("homeWidget", "")).firstOrNull()
+        set(v) {
+            sp.edit().putString("homeWidget", encodeWidgets(listOfNotNull(v))).apply()
+        }
+
+    private fun encodeWidgets(l: List<WidgetRef>): String =
+        l.joinToString("|") { "${it.id}:${it.heightDp}" }
+
+    private fun decodeWidgets(s: String?): List<WidgetRef> =
+        (s ?: "").split("|").mapNotNull { part ->
+            val p = part.split(":")
+            val id = p.getOrNull(0)?.toIntOrNull()
+            val h = p.getOrNull(1)?.toIntOrNull()
+            if (id != null && h != null) WidgetRef(id, h) else null
+        }
+
     var iconDp: Int
         get() = sp.getInt("iconDp", 48)
         set(v) {

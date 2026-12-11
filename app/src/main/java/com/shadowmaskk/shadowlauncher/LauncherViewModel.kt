@@ -1,6 +1,7 @@
 package com.shadowmaskk.shadowlauncher
 
 import android.app.Application
+import android.appwidget.AppWidgetHost
 import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -40,7 +41,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     var drawerSpeed by mutableFloatStateOf(prefs.drawerSpeed)
         private set
 
+    var pageWidgets by mutableStateOf(prefs.pageWidgets)
+        private set
+    var homeWidget by mutableStateOf<WidgetRef?>(prefs.homeWidget)
+        private set
+
     var drawerOpen by mutableStateOf(false)
+        private set
+    var widgetsOpen by mutableStateOf(false)
         private set
     var settingsOpen by mutableStateOf(false)
         private set
@@ -98,13 +106,70 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         settingsOpen = true
     }
 
+    fun openWidgets() {
+        settingsOpen = false
+        widgetsOpen = true
+    }
+
     fun back() {
-        if (settingsOpen) settingsOpen = false else if (drawerOpen) closeDrawer()
+        if (settingsOpen) settingsOpen = false
+        else if (widgetsOpen) widgetsOpen = false
+        else if (drawerOpen) closeDrawer()
     }
 
     fun onHomePressed() {
         settingsOpen = false
+        widgetsOpen = false
         closeDrawer()
+    }
+
+    // ---- widgets ----
+    private val widgetDeleter = AppWidgetHost(application, WidgetController.HOST_ID)
+
+    private fun deleteWidgetId(id: Int) {
+        try {
+            widgetDeleter.deleteAppWidgetId(id)
+        } catch (e: Exception) {
+        }
+    }
+
+    /** Called by WidgetController once a widget is bound and configured. */
+    fun onWidgetAdded(id: Int, target: String, defaultHeightDp: Int) {
+        val ref = WidgetRef(id, defaultHeightDp)
+        if (target == "home") {
+            homeWidget?.let { deleteWidgetId(it.id) }
+            homeWidget = ref
+            prefs.homeWidget = ref
+        } else {
+            pageWidgets = pageWidgets + ref
+            prefs.pageWidgets = pageWidgets
+        }
+    }
+
+    fun removePageWidget(id: Int) {
+        deleteWidgetId(id)
+        pageWidgets = pageWidgets.filter { it.id != id }
+        prefs.pageWidgets = pageWidgets
+    }
+
+    fun resizePageWidget(id: Int, deltaDp: Int) {
+        pageWidgets = pageWidgets.map {
+            if (it.id == id) it.copy(heightDp = (it.heightDp + deltaDp).coerceIn(60, 640)) else it
+        }
+        prefs.pageWidgets = pageWidgets
+    }
+
+    fun removeHomeWidget() {
+        homeWidget?.let { deleteWidgetId(it.id) }
+        homeWidget = null
+        prefs.homeWidget = null
+    }
+
+    fun resizeHomeWidget(deltaDp: Int) {
+        val cur = homeWidget ?: return
+        val next = cur.copy(heightDp = (cur.heightDp + deltaDp).coerceIn(48, 480))
+        homeWidget = next
+        prefs.homeWidget = next
     }
 
     // ---- apps ----
@@ -135,10 +200,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     // ---- swipe actions ----
     fun swipeRight() = runSwipe(swipeRightKey, "Set a swipe-right app in Settings")
 
-    fun swipeLeft() = runSwipe(
-        swipeLeftKey,
-        "Widgets page comes in the next step. For now, set an app in Settings"
-    )
+    /** Right-to-left swipe: the widgets page, unless you picked an app in Settings. */
+    fun swipeLeft() {
+        if (swipeLeftKey == null) openWidgets() else runSwipe(swipeLeftKey, "App not found")
+    }
 
     private fun runSwipe(key: String?, hint: String) {
         val app = key?.let { k -> apps.firstOrNull { it.key == k } }

@@ -59,6 +59,8 @@ import kotlin.math.roundToInt
 fun SettingsScreen(vm: LauncherViewModel) {
     val ctx = LocalContext.current
     var picking by remember { mutableStateOf<String?>(null) }
+    var pickHome by remember { mutableStateOf(false) }
+    val widgets = LocalWidgets.current
 
     Box(
         Modifier
@@ -110,13 +112,36 @@ fun SettingsScreen(vm: LauncherViewModel) {
                 )
                 SettingRow(
                     Icons.AutoMirrored.Filled.ArrowBack, "Left swipe action",
-                    vm.labelFor(vm.swipeLeftKey) ?: "Not set (widgets page comes later)",
+                    vm.labelFor(vm.swipeLeftKey) ?: "Widgets page (default)",
                     onClick = { picking = "left" },
                 )
                 SettingRow(
                     Icons.AutoMirrored.Filled.ArrowForward, "Right swipe action",
                     vm.labelFor(vm.swipeRightKey) ?: "Not set",
                     onClick = { picking = "right" },
+                )
+                SettingRow(
+                    Icons.Default.Menu, "Widgets page", "Open your widgets",
+                    onClick = { vm.openWidgets() },
+                )
+                SettingRow(
+                    Icons.Default.Home, "Home widget",
+                    vm.homeWidget?.let { ref ->
+                        widgets.manager.getAppWidgetInfo(ref.id)?.loadLabel(ctx.packageManager)
+                    } ?: "None",
+                    onClick = { pickHome = true },
+                    trailing = {
+                        val ref = vm.homeWidget
+                        if (ref != null) {
+                            TextButton(onClick = { vm.resizeHomeWidget(-20) }) {
+                                Text("-", fontSize = 22.sp)
+                            }
+                            Text("${ref.heightDp} dp")
+                            TextButton(onClick = { vm.resizeHomeWidget(20) }) {
+                                Text("+", fontSize = 22.sp)
+                            }
+                        }
+                    },
                 )
                 SettingRow(
                     Icons.Default.Info, "Status bar", "Show/Hide status bar",
@@ -166,14 +191,25 @@ fun SettingsScreen(vm: LauncherViewModel) {
 
     when (picking) {
         "left" -> AppPicker(
-            vm, "Left swipe action",
+            vm, "Left swipe action", "Widgets page (default)",
             onPick = { vm.setSwipeLeft(it); picking = null },
             onDismiss = { picking = null },
         )
         "right" -> AppPicker(
-            vm, "Right swipe action",
+            vm, "Right swipe action", "None",
             onPick = { vm.setSwipeRight(it); picking = null },
             onDismiss = { picking = null },
+        )
+    }
+
+    if (pickHome) {
+        WidgetPicker(
+            onPick = { info ->
+                pickHome = false
+                widgets.add(info, "home")
+            },
+            onNone = { pickHome = false; vm.removeHomeWidget() },
+            onDismiss = { pickHome = false },
         )
     }
 }
@@ -209,6 +245,7 @@ private fun SettingRow(
 private fun AppPicker(
     vm: LauncherViewModel,
     title: String,
+    noneLabel: String,
     onPick: (String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -220,7 +257,7 @@ private fun AppPicker(
             LazyColumn(Modifier.heightIn(max = 420.dp)) {
                 item {
                     Text(
-                        "None",
+                        noneLabel,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onPick(null) }

@@ -42,7 +42,7 @@ fun HomeScreen(vm: LauncherViewModel) {
     val density = LocalDensity.current
     val threshold = with(density) { 90.dp.toPx() }
     var menuOpen by remember { mutableStateOf(false) }
-    val overlayOpen = vm.drawerOpen || vm.settingsOpen
+    val overlayOpen = vm.drawerOpen || vm.settingsOpen || vm.widgetsOpen
     val quick = vm.quickApps
 
     Box(
@@ -85,6 +85,17 @@ fun HomeScreen(vm: LauncherViewModel) {
             ) {
                 ClockBlock()
             }
+        }
+
+        // One widget on the home screen (add it in Settings > Home widget)
+        vm.homeWidget?.let { ref ->
+            WidgetHostView(
+                ref,
+                Modifier
+                    .align(Alignment.Center)
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp),
+            )
         }
 
         if (quick.isEmpty()) {
@@ -133,6 +144,10 @@ fun HomeScreen(vm: LauncherViewModel) {
                 DropdownMenuItem(
                     text = { Text("All apps") },
                     onClick = { menuOpen = false; vm.openDrawer() },
+                )
+                DropdownMenuItem(
+                    text = { Text("Widgets") },
+                    onClick = { menuOpen = false; vm.openWidgets() },
                 )
             }
         }
