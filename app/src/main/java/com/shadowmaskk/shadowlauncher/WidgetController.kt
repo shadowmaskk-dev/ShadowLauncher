@@ -25,8 +25,8 @@ class WidgetController(
     private val activity: ComponentActivity,
     private val onAdded: (id: Int, target: String, defaultHeightDp: Int) -> Unit,
 ) {
-    val manager: AppWidgetManager = AppWidgetManager.getInstance(activity)
-    val host = AppWidgetHost(activity, HOST_ID)
+    val manager: AppWidgetManager by lazy { AppWidgetManager.getInstance(activity) }
+    val host: AppWidgetHost by lazy { AppWidgetHost(activity, HOST_ID) }
 
     private class Pending(val id: Int, val info: AppWidgetProviderInfo, val target: String)
 
