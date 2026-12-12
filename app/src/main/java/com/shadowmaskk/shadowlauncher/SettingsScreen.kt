@@ -125,6 +125,10 @@ fun SettingsScreen(vm: LauncherViewModel) {
                     onClick = { vm.openWidgets() },
                 )
                 SettingRow(
+                    Icons.Default.Info, "Notifications page", "See and dismiss notifications",
+                    onClick = { vm.openNotifications() },
+                )
+                SettingRow(
                     Icons.Default.Home, "Home widget",
                     vm.homeWidget?.let { ref ->
                         widgets.manager.getAppWidgetInfo(ref.id)?.loadLabel(ctx.packageManager)
@@ -261,6 +265,15 @@ private fun AppPicker(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onPick(null) }
+                            .padding(vertical = 12.dp),
+                    )
+                }
+                item {
+                    Text(
+                        "Notifications page",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onPick(LauncherViewModel.SPECIAL_NOTIFICATIONS) }
                             .padding(vertical = 12.dp),
                     )
                 }

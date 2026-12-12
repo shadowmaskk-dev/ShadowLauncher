@@ -43,7 +43,8 @@ fun HomeScreen(vm: LauncherViewModel) {
     val density = LocalDensity.current
     val threshold = with(density) { 90.dp.toPx() }
     var menuOpen by remember { mutableStateOf(false) }
-    val overlayOpen = vm.drawerOpen || vm.settingsOpen || vm.widgetsOpen
+    val overlayOpen =
+        vm.drawerOpen || vm.settingsOpen || vm.widgetsOpen || vm.notificationsOpen
     val quick = vm.quickApps
 
     Box(
@@ -149,6 +150,10 @@ fun HomeScreen(vm: LauncherViewModel) {
                 DropdownMenuItem(
                     text = { Text("Widgets") },
                     onClick = { menuOpen = false; vm.openWidgets() },
+                )
+                DropdownMenuItem(
+                    text = { Text("Notifications") },
+                    onClick = { menuOpen = false; vm.openNotifications() },
                 )
             }
         }

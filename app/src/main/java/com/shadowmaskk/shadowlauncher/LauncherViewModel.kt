@@ -50,6 +50,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         private set
     var widgetsOpen by mutableStateOf(false)
         private set
+    var notificationsOpen by mutableStateOf(false)
+        private set
     var settingsOpen by mutableStateOf(false)
         private set
     var query by mutableStateOf("")
@@ -111,8 +113,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         widgetsOpen = true
     }
 
+    fun openNotifications() {
+        settingsOpen = false
+        widgetsOpen = false
+        notificationsOpen = true
+    }
+
     fun back() {
         if (settingsOpen) settingsOpen = false
+        else if (notificationsOpen) notificationsOpen = false
         else if (widgetsOpen) widgetsOpen = false
         else if (drawerOpen) closeDrawer()
     }
@@ -120,6 +129,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun onHomePressed() {
         settingsOpen = false
         widgetsOpen = false
+        notificationsOpen = false
         closeDrawer()
     }
 
@@ -206,6 +216,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun runSwipe(key: String?, hint: String) {
+        if (key == SPECIAL_NOTIFICATIONS) {
+            openNotifications()
+            return
+        }
         val app = key?.let { k -> apps.firstOrNull { it.key == k } }
         if (app != null) repo.launch(app) else toast(hint)
     }
@@ -241,7 +255,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         prefs.showClock = v
     }
 
-    fun labelFor(key: String?): String? = key?.let { k -> apps.firstOrNull { it.key == k }?.label }
+    fun labelFor(key: String?): String? =
+        if (key == SPECIAL_NOTIFICATIONS) "Notifications page"
+        else key?.let { k -> apps.firstOrNull { it.key == k }?.label }
 
     private fun toast(msg: String) {
         Toast.makeText(getApplication(), msg, Toast.LENGTH_SHORT).show()
@@ -249,5 +265,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     companion object {
         const val MAX_QUICK = 19
+
+        /** Stored in the swipe-action setting instead of an app key. */
+        const val SPECIAL_NOTIFICATIONS = "special:notifications"
     }
 }
